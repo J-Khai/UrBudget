@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Canadian Personal Finance App — System Design & Architecture Blueprint</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #263248;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --blue: #38bdf8;
+      --blue-soft: rgba(56, 189, 248, 0.14);
+      --purple: #a78bfa;
+      --purple-soft: rgba(167, 139, 250, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --red: #f43f5e;
+      --red-soft: rgba(244, 63, 94, 0.14);
+      --code-bg: #090e1a;
+      --radius: 12px;
+    }
+
+    body.light {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #059669;
+      --accent-soft: rgba(5, 150, 105, 0.1);
+      --blue: #0284c7;
+      --blue-soft: rgba(2, 132, 199, 0.1);
+      --purple: #7c3aed;
+      --purple-soft: rgba(124, 58, 237, 0.1);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.1);
+      --red: #e11d48;
+      --red-soft: rgba(225, 29, 72, 0.1);
+      --code-bg: #f1f5f9;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: color-mix(in srgb, var(--surface) 88%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      font-weight: 700;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 0.85rem;
+    }
+
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.15s;
+    }
+    .nav-links a:hover { color: var(--text); }
+
+    .btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      font-weight: 500;
+    }
+    .btn:hover { border-color: var(--accent); }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 36px 20px 80px;
+    }
+
+    header.hero {
+      padding: 28px 30px;
+      background: linear-gradient(135deg, var(--surface), var(--surface-2));
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      margin-bottom: 28px;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(1.6rem, 3vw, 2.25rem);
+      line-height: 1.2;
+    }
+
+    .hero p {
+      margin: 0;
+      color: var(--muted);
+      max-width: 760px;
+      font-size: 1rem;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 18px;
+    }
+
+    .pill {
+      font-size: 0.8rem;
+      padding: 4px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    section {
+      margin-top: 34px;
+      scroll-margin-top: 76px;
+    }
+
+    h2 {
+      font-size: 1.35rem;
+      margin: 0 0 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sec-num {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 3px 9px;
+      border-radius: 6px;
+    }
+
+    h3 {
+      font-size: 1.02rem;
+      margin: 0 0 8px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+    }
+
+    .card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.93rem;
+    }
+
+    .card ul {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .card li { margin-bottom: 6px; }
+    .card strong { color: var(--text); }
+
+    .callout {
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      border: 1px solid var(--border);
+      margin-top: 14px;
+      font-size: 0.92rem;
+    }
+    .callout.green { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+    .callout.amber { background: var(--amber-soft); border-color: color-mix(in srgb, var(--amber) 45%, transparent); }
+    .callout.blue  { background: var(--blue-soft);  border-color: color-mix(in srgb, var(--blue) 45%, transparent); }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--surface-2);
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    .tag {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .tag.green  { background: var(--accent-soft); color: var(--accent); }
+    .tag.blue   { background: var(--blue-soft);   color: var(--blue); }
+    .tag.purple { background: var(--purple-soft); color: var(--purple); }
+    .tag.amber  { background: var(--amber-soft);  color: var(--amber); }
+    .tag.red    { background: var(--red-soft);    color: var(--red); }
+
+    pre {
+      margin: 0;
+      padding: 18px 20px;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow-x: auto;
+      font-family: "Cascadia Code", "Fira Code", Consolas, monospace;
+      font-size: 0.86rem;
+      line-height: 1.55;
+      color: var(--text);
+    }
+
+    code {
+      font-family: "Cascadia Code", "Fira Code", Consolas, monospace;
+      font-size: 0.85em;
+      background: var(--surface-2);
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    pre code { background: none; padding: 0; }
+
+    .diagram-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      overflow-x: auto;
+    }
+
+    .phase-item {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 14px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 10px;
+      transition: border-color 0.15s;
+    }
+
+    .phase-item.done {
+      border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+      opacity: 0.8;
+    }
+
+    .phase-item input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 3px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .phase-title {
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .phase-item.done .phase-title {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .phase-desc {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .progress-bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 8px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.25s ease;
+    }
+
+    footer {
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.84rem;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    @media print {
+      .topbar, .btn { display: none !important; }
+      body { background: #fff; color: #000; }
+      .card, .table-wrap, pre, .diagram-box { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#top"><span class="brand-dot"></span>Canadian Finance Hub — Blueprint</a>
+      <div class="nav-links">
+        <a href="#overview">Overview</a>
+        <a href="#stack">Stack</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#patterns">Patterns</a>
+        <a href="#demo-vs-prod">Demo vs Prod</a>
+        <a href="#folders">Folders</a>
+        <a href="#phases">Build Plan</a>
+        <a href="#overseer">Overseer</a>
+        <button class="btn" id="themeToggle" type="button">Light / Dark</button>
+        <button class="btn" onclick="window.print()" type="button">Print / PDF</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container" id="top">
+    <header class="hero">
+      <span class="eyebrow">System Design &amp; Architecture Blueprint</span>
+      <h1>Personal Canadian Finance Hub (Demo + Private iPhone PWA)</h1>
+      <p>
+        One clean TypeScript codebase deployed twice: a public, zero-secret <strong>Portfolio Demo</strong> for your personal website and a locked-down <strong>Private Production iPhone PWA</strong> connecting your 4 Canadian accounts via Plaid Canada.
+      </p>
+      <div class="pill-row">
+        <span class="pill">TD Bank (CA)</span>
+        <span class="pill">CIBC</span>
+        <span class="pill">National Bank of Canada</span>
+        <span class="pill">Triangle Mastercard (Canadian Tire Bank)</span>
+        <span class="pill">Hexagonal Architecture</span>
+        <span class="pill">$0/mo Personal Stack</span>
+      </div>
+    </header>
+
+    <!-- 1. Overview & Bank Connectivity -->
+    <section id="overview">
+      <h2><span class="sec-num">01</span> Bank Connectivity &amp; Cost Model</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Plaid Canada Trial Plan ($0/mo)</h3>
+          <ul>
+            <li><strong>Country Scope:</strong> <code>country_codes: ["CA"]</code> supports TD Bank, CIBC, National Bank of Canada, and Canadian Tire Bank (Triangle Mastercard).</li>
+            <li><strong>Item Budget:</strong> Free Trial allows <strong>10 lifetime Production Items</strong> with no time expiration. Your 4 institutions use 4 slots, leaving 6 spare.</li>
+            <li><strong>Sandbox First:</strong> Build &amp; test all flows in Plaid's unlimited free Sandbox before touching a single Production slot.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Why iPhone PWA Instead of Native iOS</h3>
+          <ul>
+            <li>Sideloading a native iOS app with a free Apple ID expires every <strong>7 days</strong> (or costs $99/yr for Apple Developer Program).</li>
+            <li>A <strong>Progressive Web App (PWA)</strong> added via <em>Safari &rarr; Share &rarr; Add to Home Screen</em> looks and feels like a native iOS app, costs <strong>$0/yr</strong>, and never expires.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="callout amber">
+        <strong>Critical Plaid Rule — Always Use Update Mode:</strong> Deleting and re-linking a bank permanently consumes another lifetime Trial slot. Canadian banks (especially Triangle Mastercard &amp; TD/CIBC) periodically expire 2FA/MFA sessions, so the app enforces <strong>Plaid Link Update Mode</strong> via the State Pattern whenever re-authentication is required.
+      </div>
+    </section>
+
+    <!-- 2. Stack -->
+    <section id="stack">
+      <h2><span class="sec-num">02</span> Modern Production Stack</h2>
+      <div class="grid-3">
+        <div class="card">
+          <h3>Next.js (App Router) + TypeScript</h3>
+          <p>Single repo &amp; shared types across frontend PWA and thin backend API routes.</p>
+        </div>
+        <div class="card">
+          <h3>PostgreSQL + Drizzle ORM</h3>
+          <p>Relational ledger on Supabase or Neon free tier: foreign keys, unique tx constraints, indexes, and type-safe SQL.</p>
+        </div>
+        <div class="card">
+          <h3>Zod Schema Validation</h3>
+          <p>Strict runtime boundary checks on Plaid responses, environment variables, and API inputs.</p>
+        </div>
+        <div class="card">
+          <h3>Tailwind CSS + shadcn/ui</h3>
+          <p>Clean mobile-first iOS feel; easy to automate repetitive UI components with AI.</p>
+        </div>
+        <div class="card">
+          <h3>Auth (Prod Only)</h3>
+          <p>Supabase Auth or single-user HTTP-only JWT cookie locks down Prod while Demo remains open.</p>
+        </div>
+        <div class="card">
+          <h3>Vercel (2 Deployments)</h3>
+          <p>Same GitHub repo deployed as two independent projects: <code>APP_MODE=demo</code> and <code>APP_MODE=prod</code>.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Macro Architecture -->
+    <section id="architecture">
+      <h2><span class="sec-num">03</span> Macro Architecture: Hexagonal (Ports &amp; Adapters)</h2>
+      <div class="diagram-box">
+        <svg viewBox="0 0 980 340" width="100%" height="auto" role="img" aria-label="Hexagonal Architecture Diagram">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b" />
+            </marker>
+          </defs>
+
+          <!-- Left: Driving Side -->
+          <rect x="18" y="36" width="210" height="268" rx="12" fill="rgba(56,189,248,0.10)" stroke="#38bdf8" stroke-width="1.5" />
+          <text x="123" y="64" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="700">DRIVING LAYER (Next.js)</text>
+          <rect x="36" y="84" width="174" height="58" rx="8" fill="#111827" stroke="#334155" />
+          <text x="123" y="109" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">iPhone PWA / Demo UI</text>
+          <text x="123" y="127" text-anchor="middle" fill="#94a3b8" font-size="10.5">Identical UI in both modes</text>
+
+          <rect x="36" y="162" width="174" height="58" rx="8" fill="#111827" stroke="#334155" />
+          <text x="123" y="187" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">Thin API Route Handlers</text>
+          <text x="123" y="205" text-anchor="middle" fill="#94a3b8" font-size="10.5">HTTP + Auth + Zod only</text>
+
+          <rect x="36" y="240" width="174" height="46" rx="8" fill="#111827" stroke="#334155" />
+          <text x="123" y="268" text-anchor="middle" fill="#a78bfa" font-size="11.5" font-weight="600">container.ts (Factory)</text>
+
+          <!-- Center: Core Domain -->
+          <rect x="285" y="20" width="320" height="300" rx="14" fill="rgba(16,185,129,0.10)" stroke="#10b981" stroke-width="2" />
+          <text x="445" y="48" text-anchor="middle" fill="#10b981" font-size="13.5" font-weight="700">CORE DOMAIN (src/core)</text>
+          <text x="445" y="66" text-anchor="middle" fill="#94a3b8" font-size="10.5">Zero Next.js, Drizzle, or Plaid imports</text>
+
+          <rect x="307" y="82" width="276" height="48" rx="8" fill="#111827" stroke="#10b981" stroke-opacity="0.6" />
+          <text x="445" y="103" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">FinanceAppFacade</text>
+          <text x="445" y="120" text-anchor="middle" fill="#94a3b8" font-size="10.5">Orchestrates sync, auth, &amp; dashboard</text>
+
+          <rect x="307" y="144" width="276" height="72" rx="8" fill="#111827" stroke="#334155" />
+          <text x="445" y="166" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">Domain &amp; Services</text>
+          <text x="445" y="185" text-anchor="middle" fill="#94a3b8" font-size="10.5">Money (int cents) &bull; ItemState (MFA)</text>
+          <text x="445" y="202" text-anchor="middle" fill="#94a3b8" font-size="10.5">SyncService &bull; CategorizationStrategy</text>
+
+          <rect x="307" y="230" width="276" height="70" rx="8" fill="#111827" stroke="#334155" />
+          <text x="445" y="252" text-anchor="middle" fill="#38bdf8" font-size="11.5" font-weight="600">Outbound Ports (Interfaces)</text>
+          <text x="445" y="271" text-anchor="middle" fill="#94a3b8" font-size="10.5">IBankingGateway &bull; IFinanceRepository</text>
+          <text x="445" y="288" text-anchor="middle" fill="#94a3b8" font-size="10.5">ICategorizationStrategy &bull; IAuthGuard</text>
+
+          <!-- Right: Driven Adapters -->
+          <rect x="662" y="20" width="298" height="140" rx="12" fill="rgba(167,139,250,0.10)" stroke="#a78bfa" stroke-width="1.5" />
+          <text x="811" y="46" text-anchor="middle" fill="#a78bfa" font-size="12.5" font-weight="700">DEMO ADAPTERS (APP_MODE=demo)</text>
+          <text x="811" y="72" text-anchor="middle" fill="#e2e8f0" font-size="11.5">DemoBankingAdapter</text>
+          <text x="811" y="92" text-anchor="middle" fill="#e2e8f0" font-size="11.5">InMemoryDemoRepository</text>
+          <text x="811" y="114" text-anchor="middle" fill="#94a3b8" font-size="10.5">Mock TD/CIBC/NBC/Triangle JSON</text>
+          <text x="811" y="134" text-anchor="middle" fill="#10b981" font-size="10.5">No Plaid keys or DB secrets loaded</text>
+
+          <rect x="662" y="180" width="298" height="140" rx="12" fill="rgba(245,158,11,0.10)" stroke="#f59e0b" stroke-width="1.5" />
+          <text x="811" y="206" text-anchor="middle" fill="#f59e0b" font-size="12.5" font-weight="700">PROD ADAPTERS (APP_MODE=prod)</text>
+          <text x="811" y="232" text-anchor="middle" fill="#e2e8f0" font-size="11.5">PlaidBankingAdapter (CA + Update Mode)</text>
+          <text x="811" y="252" text-anchor="middle" fill="#e2e8f0" font-size="11.5">PostgresFinanceRepository (Drizzle)</text>
+          <text x="811" y="274" text-anchor="middle" fill="#e2e8f0" font-size="11.5">ProdAuthGuard (Personal Lock)</text>
+          <text x="811" y="296" text-anchor="middle" fill="#94a3b8" font-size="10.5">Private Vercel + Supabase/Neon</text>
+
+          <!-- Arrows -->
+          <line x1="228" y1="190" x2="282" y2="190" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)" />
+          <line x1="605" y1="100" x2="659" y2="90" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)" />
+          <line x1="605" y1="255" x2="659" y2="255" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)" />
+        </svg>
+      </div>
+      <div class="callout green">
+        <strong>Interview Defense:</strong> Hexagonal Architecture decouples financial math and sync rules from Next.js, Drizzle, and Plaid—allowing Demo Mode and Production Mode to share 100% of the domain &amp; UI with zero <code>if (isDemo)</code> branches. We <em>intentionally skip</em> Event-Driven queues/brokers because 1 user with 4 banks doesn't justify async broker complexity.
+      </div>
+    </section>
+
+    <!-- 4. Design Patterns Mapping -->
+    <section id="patterns">
+      <h2><span class="sec-num">04</span> Playbook Design Patterns Mapped to Features</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Feature</th>
+              <th>Pattern</th>
+              <th>Implementation</th>
+              <th>Code Review Red Flag</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Plaid vs. Mock Bank Data</strong></td>
+              <td><span class="tag blue">Adapter</span></td>
+              <td><code>IBankingGateway</code> port implemented by <code>PlaidBankingAdapter</code> (SDK + Zod) and <code>DemoBankingAdapter</code>. Translates floats to integer cents at the boundary.</td>
+              <td>Plaid SDK types or snake_case payloads leaking into <code>src/core</code> or React UI.</td>
+            </tr>
+            <tr>
+              <td><strong>Postgres vs. Demo Storage</strong></td>
+              <td><span class="tag blue">Repository</span></td>
+              <td><code>IFinanceRepository</code> port implemented by <code>PostgresFinanceRepository</code> (Drizzle) and <code>InMemoryDemoRepository</code>.</td>
+              <td>Raw SQL or Drizzle queries inside services or Next.js route handlers.</td>
+            </tr>
+            <tr>
+              <td><strong>Demo vs. Prod Wiring</strong></td>
+              <td><span class="tag purple">Factory</span></td>
+              <td>Single composition root (<code>src/composition/container.ts</code>) reads <code>APP_MODE</code> once and builds the dependency graph.</td>
+              <td><code>if (process.env.APP_MODE === 'demo')</code> scattered across components or routes.</td>
+            </tr>
+            <tr>
+              <td><strong>Canadian Bank MFA Re-auth</strong></td>
+              <td><span class="tag amber">State</span></td>
+              <td><code>InstitutionItem</code> lifecycle: <code>ACTIVE &rarr; NEEDS_REAUTH &rarr; UPDATING &rarr; ACTIVE</code>. Forces Update Mode on expired MFA so Trial slots are never burned.</td>
+              <td>Hardcoded status string checks across routes or re-creating Items on MFA expiry.</td>
+            </tr>
+            <tr>
+              <td><strong>Transaction Categorization</strong></td>
+              <td><span class="tag green">Strategy</span></td>
+              <td><code>ICategorizationStrategy</code>: <code>CanadianMerchantRulesStrategy</code> (Tim Hortons, Loblaws, Canadian Tire, Hydro) &rarr; <code>PlaidFallbackStrategy</code> (optional LLM later with Zod guardrail).</td>
+              <td>A 300-line <code>if/else</code> categorization function inside the sync service.</td>
+            </tr>
+            <tr>
+              <td><strong>API Entry Orchestration</strong></td>
+              <td><span class="tag purple">Facade</span></td>
+              <td><code>FinanceAppFacade</code> coordinates Sync, Categorization, and Dashboard services behind clean methods for thin HTTP routes.</td>
+              <td>API routes calling 4+ services directly or running business math.</td>
+            </tr>
+            <tr>
+              <td><strong>Net Worth History</strong></td>
+              <td><span class="tag green">Immutable Snapshot</span></td>
+              <td>Append-only <code>balance_snapshots</code> table recording timestamped balances on sync; historical rows are never overwritten.</td>
+              <td>Overwriting prior balance rows and losing historical net-worth accuracy.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. Demo vs Prod -->
+    <section id="demo-vs-prod">
+      <h2><span class="sec-num">05</span> Demo Mode vs. Private Production Mode</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Dimension</th>
+              <th>Public Portfolio Demo (<code>APP_MODE=demo</code>)</th>
+              <th>Private iPhone Prod (<code>APP_MODE=prod</code>)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Hosting</strong></td>
+              <td>Public Vercel project (linked from personal website)</td>
+              <td>Separate private Vercel project (Add to Home Screen on iPhone)</td>
+            </tr>
+            <tr>
+              <td><strong>Secrets / Keys</strong></td>
+              <td><strong>None configured</strong> — physically impossible to access real accounts</td>
+              <td><code>PLAID_CLIENT_ID</code>, <code>PLAID_SECRET</code>, <code>DATABASE_URL</code>, <code>APP_AUTH_SECRET</code></td>
+            </tr>
+            <tr>
+              <td><strong>Data Source</strong></td>
+              <td>Realistic Canadian mock JSON + simulated sync button</td>
+              <td>Live Plaid Trial (<code>CA</code>) + PostgreSQL + cursor-based <code>/transactions/sync</code></td>
+            </tr>
+            <tr>
+              <td><strong>Authentication</strong></td>
+              <td>Open (<code>DemoNoopAuthGuard</code>)</td>
+              <td>Locked behind personal login/PIN (<code>ProdAuthGuard</code>)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 6. Folder Structure -->
+    <section id="folders">
+      <h2><span class="sec-num">06</span> Folder Structure &amp; Dependency Boundaries</h2>
+      <pre><code>src/
+├── core/                         # ZERO imports from Next.js, Drizzle, or Plaid
+│   ├── domain/                   # Money (integer cents), Account, Transaction, ItemState
+│   ├── ports/                    # IBankingGateway, IFinanceRepository, ICategorizationStrategy, IAuthGuard
+│   └── services/                 # SyncService, CategorizationService, DashboardService, FinanceFacade
+├── adapters/                     # All external SDKs, DBs, auth, and mock implementations
+│   ├── plaid/                    # PlaidBankingAdapter + Zod schemas for Plaid payloads
+│   ├── demo/                     # DemoBankingAdapter, InMemoryDemoRepository, CA mock seed
+│   ├── persistence/              # PostgresFinanceRepository + Drizzle schema &amp; migrations
+│   └── auth/                     # ProdAuthGuard (PIN/session) vs DemoNoopAuthGuard
+├── composition/
+│   └── container.ts              # Factory reading APP_MODE ("demo" | "prod") once
+└── app/                          # Next.js App Router (thin HTTP handlers + iOS PWA UI)
+    ├── api/                      # Routes call FinanceFacade only — no SQL, no Plaid SDK
+    └── (dashboard)/              # Mobile-first PWA UI (manifest.json + iOS icons)</code></pre>
+    </section>
+
+    <!-- 7. Phased Build Plan -->
+    <section id="phases">
+      <h2><span class="sec-num">07</span> Interactive 5-Phase Build Plan</h2>
+      <div class="progress-bar-wrap">
+        <span id="progressText">0 / 5 phases complete</span>
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+
+      <label class="phase-item" data-phase="p1">
+        <input type="checkbox" />
+        <div>
+          <div class="phase-title">Phase 1 — Core Domain &amp; Ports (<code>src/core</code>)</div>
+          <div class="phase-desc">Define <code>Money</code> (integer cents), <code>Account</code>, <code>Transaction</code>, <code>ItemState</code> (State Pattern), Ports, and idempotent <code>SyncService</code> + unit tests. Zero external imports.</div>
+        </div>
+      </label>
+
+      <label class="phase-item" data-phase="p2">
+        <input type="checkbox" />
+        <div>
+          <div class="phase-title">Phase 2 — Demo Adapters &amp; Composition Factory (<code>APP_MODE=demo</code>)</div>
+          <div class="phase-desc">Build <code>DemoBankingAdapter</code>, <code>InMemoryDemoRepository</code>, realistic TD/CIBC/National Bank/Triangle mock seed data, and <code>src/composition/container.ts</code>.</div>
+        </div>
+      </label>
+
+      <label class="phase-item" data-phase="p3">
+        <input type="checkbox" />
+        <div>
+          <div class="phase-title">Phase 3 — Thin API Routes &amp; iPhone PWA UI</div>
+          <div class="phase-desc">Build mobile-first dashboard, account cards, transaction filters, spending breakdown, and PWA manifest. <strong>Milestone: Public Portfolio Demo is live &amp; deployable.</strong></div>
+        </div>
+      </label>
+
+      <label class="phase-item" data-phase="p4">
+        <input type="checkbox" />
+        <div>
+          <div class="phase-title">Phase 4 — Production Adapters (Plaid Sandbox + Postgres + Auth)</div>
+          <div class="phase-desc">Implement <code>PlaidBankingAdapter</code> (with Zod validation &amp; Update Mode), <code>PostgresFinanceRepository</code> (Drizzle + balance snapshots), and <code>ProdAuthGuard</code>. Verify end-to-end in Plaid Sandbox.</div>
+        </div>
+      </label>
+
+      <label class="phase-item" data-phase="p5">
+        <input type="checkbox" />
+        <div>
+          <div class="phase-title">Phase 5 — Go Live on iPhone (<code>APP_MODE=prod</code>)</div>
+          <div class="phase-desc">Deploy private Vercel project with Plaid Trial (<code>country_codes: ["CA"]</code>), link TD, CIBC, National Bank, and Triangle Mastercard, and add to iPhone Home Screen.</div>
+        </div>
+      </label>
+    </section>
+
+    <!-- 8. Overseer Protocol -->
+    <section id="overseer">
+      <h2><span class="sec-num">08</span> AI Overseer Protocol (Own vs. Automate)</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Own &amp; Audit Yourself</h3>
+          <ul>
+            <li><strong>Boundary Check:</strong> Zero SQL/Drizzle in routes; zero Plaid SDK types in <code>src/core</code>.</li>
+            <li><strong>Separation Check:</strong> No 300-line god functions merging sync, categorization, and formatting.</li>
+            <li><strong>Failure Modes:</strong> Expired MFA triggers Update Mode; network/Zod failures fail gracefully without corrupting sync cursors.</li>
+            <li><strong>Money Math:</strong> Always integer cents (e.g., <code>1299</code> for $12.99), never floating-point arithmetic.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Automate with AI (CPC Prompt Format)</h3>
+          <ul>
+            <li><strong>Context:</strong> Exact domain types, inputs, and outputs.</li>
+            <li><strong>Pattern:</strong> Exact playbook pattern (Adapter, Repository, State, Strategy, Facade).</li>
+            <li><strong>Constraints:</strong> Explicit bans (e.g., <em>"No Plaid imports in <code>src/core</code>; validate all external JSON with Zod"</em>).</li>
+            <li><strong>Best AI tasks:</strong> Tailwind/shadcn UI, Canadian mock JSON seed data, Drizzle migrations, Zod schemas, unit test scaffolding.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span>Saved Blueprint &bull; Hexagonal Next.js + Plaid Canada (Demo &amp; Prod)</span>
+      <span>Checklist progress saves automatically in your browser</span>
+    </footer>
+  </main>
+
+  <script>
+    const themeBtn = document.getElementById("themeToggle");
+    const savedTheme = localStorage.getItem("cfh-theme");
+    if (savedTheme === "light") document.body.classList.add("light");
+    themeBtn.addEventListener("click", () => {
+      document.body.classList.toggle("light");
+      localStorage.setItem("cfh-theme", document.body.classList.contains("light") ? "light" : "dark");
+    });
+
+    const items = document.querySelectorAll(".phase-item");
+    const progressText = document.getElementById("progressText");
+    const progressFill = document.getElementById("progressFill");
+
+    function updateProgress() {
+      let done = 0;
+      items.forEach((item) => {
+        const key = "cfh-phase-" + item.dataset.phase;
+        const cb = item.querySelector("input");
+        item.classList.toggle("done", cb.checked);
+        localStorage.setItem(key, cb.checked ? "1" : "0");
+        if (cb.checked) done++;
+      });
+      progressText.textContent = `${done} / ${items.length} phases complete`;
+      progressFill.style.width = `${(done / items.length) * 100}%`;
+    }
+
+    items.forEach((item) => {
+      const key = "cfh-phase-" + item.dataset.phase;
+      const cb = item.querySelector("input");
+      if (localStorage.getItem(key) === "1") cb.checked = true;
+      cb.addEventListener("change", updateProgress);
+    });
+    updateProgress();
+  </script>
+</body>
+</html>
