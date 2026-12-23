@@ -50,6 +50,8 @@ export class Money {
         return this.cents === other.cents && this.currency === other.currency;
     }
 
+    isNegative(): boolean { return this.cents < 0; }
+
 
 
     format(): string {
